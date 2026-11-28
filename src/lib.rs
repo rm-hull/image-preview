@@ -14,7 +14,7 @@ fn snaps() -> Vec<u8> {
         .collect()
 }
 
-#[cached(size = 500)]
+#[cached(max_size = 500)]
 pub fn rgb2short(r: u8, g: u8, b: u8) -> usize {
     let snaps = snaps();
     let r1 = snaps.iter().filter(|&&s| s < r).count();
