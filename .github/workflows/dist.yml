@@ -13,6 +13,7 @@
 # Note that the GitHub Release will be created with a generated
 # title/body based on your changelogs.
 
+name: Dist
 permissions:
   contents: write
 
