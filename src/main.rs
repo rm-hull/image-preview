@@ -10,7 +10,7 @@ struct Cli {
     filename: String,
     #[arg(
         long,
-        help = "When supplied, renders the image in true colour (not supported on all terminals). The default is to use the nearest colour from the 255 indexed colours of the standard ANSI palette."
+        help = "When supplied, forces true-colour rendering. Otherwise, true colour is selected when COLORTERM or TERM indicates support; indexed colour is used when support is not indicated. Detection is best-effort and may be inaccurate with some terminals or multiplexers."
     )]
     true_color: bool,
     #[arg(
@@ -25,6 +25,30 @@ struct Cli {
         help = "When supplied, limits the image width to the number of columns, else probes the terminal to determine the displayable width."
     )]
     width: Option<u32>,
+}
+
+fn supports_true_color(colorterm: Option<&str>, term: Option<&str>) -> bool {
+    colorterm.is_some_and(|value| {
+        value.trim().eq_ignore_ascii_case("truecolor") || value.trim().eq_ignore_ascii_case("24bit")
+    }) || term.is_some_and(|value| {
+        let value = value.trim().to_ascii_lowercase();
+        value.ends_with("-direct")
+            || value.ends_with("-truecolor")
+            || matches!(
+                value.as_str(),
+                "alacritty"
+                    | "foot"
+                    | "foot-extra"
+                    | "kitty"
+                    | "wezterm"
+                    | "xterm-ghostty"
+                    | "xterm-kitty"
+            )
+    })
+}
+
+fn use_true_color(force: bool, colorterm: Option<&str>, term: Option<&str>) -> bool {
+    force || supports_true_color(colorterm, term)
 }
 
 fn main() -> std::process::ExitCode {
@@ -43,10 +67,13 @@ fn main() -> std::process::ExitCode {
     };
     let resized_img = img.resize(width, height, filter_type);
 
-    let pixel_renderer = match args.true_color {
-        true => image_preview::true_color,
-        false => image_preview::indexed,
-    };
+    let colorterm = std::env::var("COLORTERM").ok();
+    let term = std::env::var("TERM").ok();
+    let pixel_renderer =
+        match use_true_color(args.true_color, colorterm.as_deref(), term.as_deref()) {
+            true => image_preview::true_color,
+            false => image_preview::indexed,
+        };
     let mut buf = Vec::new();
     for y in (0..resized_img.height() - 1).step_by(2) {
         for x in 0..resized_img.width() {
@@ -90,5 +117,38 @@ mod tests {
         assert!(!args.true_color);
         assert_eq!(args.filter_type, "lanczos3");
         assert_eq!(args.width, None);
+    }
+
+    #[test]
+    fn detects_true_color_from_environment_indicators() {
+        assert!(super::supports_true_color(Some("truecolor"), None));
+        assert!(super::supports_true_color(Some("24bit"), None));
+        assert!(super::supports_true_color(None, Some("xterm-direct")));
+        assert!(super::supports_true_color(None, Some("xterm-ghostty")));
+        assert!(super::supports_true_color(None, Some("xterm-kitty")));
+        assert!(super::supports_true_color(Some("TRUECOLOR"), None));
+    }
+
+    #[test]
+    fn falls_back_when_true_color_support_is_not_indicated() {
+        assert!(!super::supports_true_color(None, None));
+        assert!(!super::supports_true_color(Some("unknown"), None));
+        assert!(!super::supports_true_color(None, Some("xterm-256color")));
+        assert!(!super::supports_true_color(
+            Some("unknown"),
+            Some("unknown")
+        ));
+    }
+
+    #[test]
+    fn explicit_flag_forces_true_color() {
+        assert!(super::use_true_color(true, None, None));
+        assert!(super::use_true_color(
+            true,
+            Some("unknown"),
+            Some("unknown")
+        ));
+        assert!(!super::use_true_color(false, None, None));
+        assert!(super::use_true_color(false, Some("24bit"), None));
     }
 }
