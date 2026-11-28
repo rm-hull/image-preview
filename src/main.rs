@@ -26,14 +26,20 @@ struct Cli {
     width: Option<u32>,
 }
 
-fn main() {
+fn main() -> std::process::ExitCode {
     let args = Cli::from_args();
     let img = ImageReader::open(args.filename)
         .expect("File does not exist")
         .decode()
         .expect("Cannot decode image");
     let filter_type = image_preview::from_str(&args.filter_type).expect("Unsupported filter type");
-    let (width, height) = image_preview::calc_size(&img, args.width).unwrap();
+    let (width, height) = match image_preview::calc_size(&img, args.width) {
+        Ok(size) => size,
+        Err(error) => {
+            eprintln!("Error: {error}; use the --width parameter to specify the image width.");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
     let resized_img = img.resize(width, height, filter_type);
 
     let pixel_renderer = match args.true_color {
@@ -49,4 +55,5 @@ fn main() {
         buf.write_all(b"\x1b[m\n").unwrap();
     }
     io::stdout().write_all(&buf).unwrap();
+    std::process::ExitCode::SUCCESS
 }

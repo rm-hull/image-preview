@@ -31,7 +31,7 @@ pub fn calc_size(img: &image::DynamicImage, width: Option<u32>) -> Result<(u32, 
     match (width, terminal_size()) {
         (Some(w), _) => Ok(w),
         (None, Some((Width(w), _))) => Ok(w as u32),
-        _ => Err("Unable to determine terminal size"),
+        _ => Err("Unable to determine terminal dimensions"),
     }
     .map(|w| (w, (w as f64 * ratio) as u32))
 }
