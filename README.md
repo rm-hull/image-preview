@@ -4,6 +4,8 @@ This program takes in an image file, and
 using ANSI escape sequences, outputs a low-fidelity preview of the image in the terminal.
 Inspired in part by the **asciiblock** emulator [here](https://github.com/rm-hull/luma.emulator).
 
+Supported image formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, and QOI.
+
 ![screenshot](./docs/screenshot.webp)
 
 ## Install
@@ -27,11 +29,11 @@ cargo build --release
 The binary is available at `target/release/image-preview`.
 
 ```console
-$ target/release/image-preview -h
+$ target/release/image-preview --help
 Usage: image-preview [OPTIONS] <FILENAME>
 
 Arguments:
-  <FILENAME>
+  <FILENAME>  Input image file (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)
 
 Options:
       --true-color                 When supplied, forces true-colour rendering. Otherwise, true colour is selected when COLORTERM or TERM indicates support; indexed colour is used when support is not indicated. Detection is best-effort and may be inaccurate with some terminals or multiplexers.
@@ -41,7 +43,7 @@ Options:
   -V, --version                    Print version
 
 $ target/release/image-preview --version
-image-preview 0.1.0
+image-preview 0.1.1
 ```
 
 By default, the CLI enables true-colour rendering when `COLORTERM` is set to `truecolor` or `24bit`, or when `TERM` matches a recognized true-colour terminal identifier (including `*-direct` and `*-truecolor`). If neither indicates support, it uses the nearest colour from the 255 indexed colours of the standard ANSI palette. This environment-based heuristic is best-effort: terminal and multiplexer configuration can make it inaccurate. Pass `--true-color` to force true-colour rendering.

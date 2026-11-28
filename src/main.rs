@@ -7,6 +7,9 @@ extern crate image_preview;
 #[derive(Parser)]
 #[command(version)]
 struct Cli {
+    #[arg(
+        help = "Input image file (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)"
+    )]
     filename: String,
     #[arg(
         long,
