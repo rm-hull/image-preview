@@ -85,17 +85,17 @@ pub fn resize_image(
 }
 
 pub fn true_color(img: &image::DynamicImage, x: u32, y: u32) -> String {
-    let image::Rgba([r1, b1, g1, _]) = img.get_pixel(x, y);
-    let image::Rgba([r2, b2, g2, _]) = img.get_pixel(x, y + 1);
-    format!("\x1b[48;2;{};{};{};38;2;{};{};{}m▄", r1, b1, g1, r2, b2, g2)
+    let image::Rgba([r1, g1, b1, _]) = img.get_pixel(x, y);
+    let image::Rgba([r2, g2, b2, _]) = img.get_pixel(x, y + 1);
+    format!("\x1b[48;2;{};{};{};38;2;{};{};{}m▄", r1, g1, b1, r2, g2, b2)
 }
 
 pub fn indexed(img: &image::DynamicImage, x: u32, y: u32) -> String {
-    let image::Rgba([r1, b1, g1, _]) = img.get_pixel(x, y);
-    let image::Rgba([r2, b2, g2, _]) = img.get_pixel(x, y + 1);
+    let image::Rgba([r1, g1, b1, _]) = img.get_pixel(x, y);
+    let image::Rgba([r2, g2, b2, _]) = img.get_pixel(x, y + 1);
 
-    let bg = rgb2short(r1, b1, g1);
-    let fg = rgb2short(r2, b2, g2);
+    let bg = rgb2short(r1, g1, b1);
+    let fg = rgb2short(r2, g2, b2);
     format!("\x1b[38;5;{};48;5;{}m▄", fg, bg)
 }
 
