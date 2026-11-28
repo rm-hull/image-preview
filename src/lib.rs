@@ -1,8 +1,8 @@
 use cached::proc_macro::cached;
-use image::imageops::FilterType;
 use image::GenericImageView;
 use image::Pixel;
-use terminal_size::{terminal_size, Width};
+use image::imageops::FilterType;
+use terminal_size::{Width, terminal_size};
 
 // From a comment by @TerrorBite on https://gist.github.com/MicahElliott/719710
 // Generate a list of midpoints of the colorcube
