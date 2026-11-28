@@ -31,6 +31,10 @@ jobs:
           ref: main
           token: ${{ secrets.RELEASE_TOKEN }}
           fetch-depth: 0
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - uses: dtolnay/rust-toolchain@stable
       - name: Install release tools
         run: |
