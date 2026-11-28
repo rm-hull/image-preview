@@ -1,33 +1,34 @@
+use clap::Parser;
 use image::ImageReader;
 use std::io::{self, Write};
-use structopt::StructOpt;
 
 extern crate image_preview;
 
-#[derive(StructOpt)]
+#[derive(Parser)]
+#[command(version)]
 struct Cli {
     filename: String,
-    #[structopt(
+    #[arg(
         long,
         help = "When supplied, renders the image in true colour (not supported on all terminals). The default is to use the nearest colour from the 255 indexed colours of the standard ANSI palette."
     )]
     true_color: bool,
-    #[structopt(
+    #[arg(
         long,
         help = "Resize filter used when scaling for the terminal (allowed values: nearest, triangle, catmullrom, gaussian, lanczos3)",
         default_value = "lanczos3"
     )]
     filter_type: String,
-    #[structopt(
+    #[arg(
         long,
         short,
-        help = "When supplied, limits the image with to the number of columns, else probes the terminal to determine the displayable width."
+        help = "When supplied, limits the image width to the number of columns, else probes the terminal to determine the displayable width."
     )]
     width: Option<u32>,
 }
 
 fn main() -> std::process::ExitCode {
-    let args = Cli::from_args();
+    let args = Cli::parse();
     let img = ImageReader::open(args.filename)
         .expect("File does not exist")
         .decode()
@@ -56,4 +57,38 @@ fn main() -> std::process::ExitCode {
     }
     io::stdout().write_all(&buf).unwrap();
     std::process::ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn parses_explicit_cli_options() {
+        let args = Cli::try_parse_from([
+            "image-preview",
+            "sample.png",
+            "--true-color",
+            "--filter-type",
+            "triangle",
+            "-w",
+            "80",
+        ])
+        .unwrap();
+
+        assert_eq!(args.filename, "sample.png");
+        assert!(args.true_color);
+        assert_eq!(args.filter_type, "triangle");
+        assert_eq!(args.width, Some(80));
+    }
+
+    #[test]
+    fn uses_cli_defaults() {
+        let args = Cli::try_parse_from(["image-preview", "sample.png"]).unwrap();
+
+        assert!(!args.true_color);
+        assert_eq!(args.filter_type, "lanczos3");
+        assert_eq!(args.width, None);
+    }
 }

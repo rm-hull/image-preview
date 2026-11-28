@@ -12,7 +12,7 @@ edition = "2024"
 
 [dependencies]
 cached = "*"
-structopt = "*"
+clap = { version = "4", features = ["derive"] }
 image = "*"
 terminal_size = "*"
 

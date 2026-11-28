@@ -11,16 +11,44 @@ jobs:
     name: Checks
     if: "${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore: Release') }}"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: Swatinem/rust-cache@v2.9.3
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@v2.90.11
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
       - name: Build
         run: cargo build --locked --release
-      - name: Test
-        run: cargo test --locked
+      - name: Test and collect coverage data
+        run: cargo llvm-cov --locked --no-report nextest --profile ci
+      - name: Generate coverage report
+        run: cargo llvm-cov report --lcov --output-path lcov.info
+      - name: Collect test results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: target/nextest/ci/junit.xml
+      - name: Publish test results
+        if: always() && hashFiles('target/nextest/ci/junit.xml') != ''
+        uses: mikepenz/action-junit-report@v6.7.1
+        with:
+          report_paths: target/nextest/ci/junit.xml
+          comment: true
+          include_passed: true
+          detailed_summary: true
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2.3.8
+        continue-on-error: true
+        with:
+          file: lcov.info
       - name: Lint
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
       - name: Check formatting

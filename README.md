@@ -28,23 +28,18 @@ The binary is available at `target/release/image-preview`.
 
 ```console
 $ target/release/image-preview -h
+Usage: image-preview [OPTIONS] <FILENAME>
+
+Arguments:
+  <FILENAME>
+
+Options:
+      --true-color                 When supplied, renders the image in true colour (not supported on all terminals). The default is to use the nearest colour from the 255 indexed colours of the standard ANSI palette.
+      --filter-type <FILTER_TYPE>  Resize filter used when scaling for the terminal (allowed values: nearest, triangle, catmullrom, gaussian, lanczos3) [default: lanczos3]
+  -w, --width <WIDTH>              When supplied, limits the image width to the number of columns, else probes the terminal to determine the displayable width.
+  -h, --help                       Print help
+  -V, --version                    Print version
+
+$ target/release/image-preview --version
 image-preview 0.1.0
-
-USAGE:
-    image-preview [FLAGS] [OPTIONS] <filename>
-
-FLAGS:
-    -h, --help          Prints help information
-        --true-color    When supplied, renders the image in true colour (not supported on all terminals). The default is
-                        to use the nearest colour from the 255 indexed colours of the standard ANSI palette.
-    -V, --version       Prints version information
-
-OPTIONS:
-        --filter-type <filter-type>    Resize filter used when scaling for the terminal (allowed values: nearest,
-                                       triangle, catmullrom, gaussian, lanczos3) [default: lanczos3]
-    -w, --width <width>                When supplied, limits the image with to the number of columns, else probes the
-                                       terminal to determine the displayable width.
-
-ARGS:
-    <filename>
 ```
