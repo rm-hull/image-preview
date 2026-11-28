@@ -1,4 +1,3 @@
-use image::GenericImageView;
 use image::io::Reader as ImageReader;
 use std::io::{self, Write};
 use structopt::StructOpt;

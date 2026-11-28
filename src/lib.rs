@@ -1,6 +1,5 @@
 use cached::proc_macro::cached;
 use image::GenericImageView;
-use image::Pixel;
 use image::imageops::FilterType;
 use terminal_size::{Width, terminal_size};
 
@@ -38,14 +37,14 @@ pub fn calc_size(img: &image::DynamicImage, width: Option<u32>) -> Result<(u32, 
 }
 
 pub fn true_color(img: &image::DynamicImage, x: u32, y: u32) -> String {
-    let (r1, b1, g1, _a1) = img.get_pixel(x, y).channels4();
-    let (r2, b2, g2, _a2) = img.get_pixel(x, y + 1).channels4();
+    let image::Rgba([r1, b1, g1, _]) = img.get_pixel(x, y);
+    let image::Rgba([r2, b2, g2, _]) = img.get_pixel(x, y + 1);
     format!("\x1b[48;2;{};{};{};38;2;{};{};{}m▄", r1, b1, g1, r2, b2, g2)
 }
 
 pub fn indexed(img: &image::DynamicImage, x: u32, y: u32) -> String {
-    let (r1, b1, g1, _a1) = img.get_pixel(x, y).channels4();
-    let (r2, b2, g2, _a2) = img.get_pixel(x, y + 1).channels4();
+    let image::Rgba([r1, b1, g1, _]) = img.get_pixel(x, y);
+    let image::Rgba([r2, b2, g2, _]) = img.get_pixel(x, y + 1);
 
     let bg = rgb2short(r1, b1, g1);
     let fg = rgb2short(r2, b2, g2);
