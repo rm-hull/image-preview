@@ -3,6 +3,12 @@ use image::GenericImageView;
 use image::imageops::FilterType;
 use terminal_size::{Width, terminal_size};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fit {
+    Contain,
+    Cover,
+}
+
 // From a comment by @TerrorBite on https://gist.github.com/MicahElliott/719710
 // Generate a list of midpoints of the colorcube
 #[cached]
@@ -24,16 +30,58 @@ pub fn rgb2short(r: u8, g: u8, b: u8) -> usize {
     (r1 * 36) + (g1 * 6) + b1 + 16
 }
 
-pub fn calc_size(img: &image::DynamicImage, width: Option<u32>) -> Result<(u32, u32), &str> {
-    let (original_height, original_width) = img.dimensions();
-    let ratio: f64 = original_width as f64 / original_height as f64;
-
-    match (width, terminal_size()) {
-        (Some(w), _) => Ok(w),
-        (None, Some((Width(w), _))) => Ok(w as u32),
-        _ => Err("Unable to determine terminal dimensions"),
+pub fn calc_size(
+    img: &image::DynamicImage,
+    width: Option<u32>,
+    height: Option<u32>,
+    fit: Fit,
+) -> Result<(u32, u32), &str> {
+    let (original_width, original_height) = img.dimensions();
+    let width = match width {
+        Some(width) => width,
+        None => terminal_size()
+            .map(|(Width(width), _)| width as u32)
+            .ok_or("Unable to determine terminal dimensions")?,
+    };
+    if width == 0 || height == Some(0) {
+        return Err("Image dimensions must be greater than zero");
     }
-    .map(|w| (w, (w as f64 * ratio) as u32))
+
+    let height = height
+        .map(|height| height.checked_mul(2).ok_or("Height limit is too large"))
+        .transpose()?;
+
+    match (height, fit) {
+        (Some(height), Fit::Cover) => Ok((width, height)),
+        (Some(height), Fit::Contain) => {
+            let scale =
+                (width as f64 / original_width as f64).min(height as f64 / original_height as f64);
+            Ok((
+                ((original_width as f64 * scale) as u32).clamp(1, width),
+                ((original_height as f64 * scale) as u32).clamp(1, height),
+            ))
+        }
+        (None, _) => {
+            let height = (width as f64 * original_height as f64 / original_width as f64) as u32;
+            Ok((width, height.max(1)))
+        }
+    }
+}
+
+pub fn resize_image(
+    img: &image::DynamicImage,
+    width: Option<u32>,
+    height: Option<u32>,
+    fit: Fit,
+    filter: FilterType,
+) -> Result<image::DynamicImage, &str> {
+    let has_height_bound = height.is_some();
+    let (width, height) = calc_size(img, width, height, fit)?;
+    if fit == Fit::Cover && has_height_bound {
+        Ok(img.resize_to_fill(width, height, filter))
+    } else {
+        Ok(img.resize(width, height, filter))
+    }
 }
 
 pub fn true_color(img: &image::DynamicImage, x: u32, y: u32) -> String {
@@ -62,11 +110,21 @@ pub fn from_str(input: &str) -> Result<FilterType, &str> {
     }
 }
 
+pub fn fit_from_str(input: &str) -> Result<Fit, &str> {
+    match input.to_lowercase().as_str() {
+        "contain" => Ok(Fit::Contain),
+        "cover" => Ok(Fit::Cover),
+        _ => Err(input),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{calc_size, from_str, indexed, rgb2short, true_color};
+    use super::{
+        Fit, calc_size, fit_from_str, from_str, indexed, resize_image, rgb2short, true_color,
+    };
     use image::imageops::FilterType;
-    use image::{DynamicImage, ImageBuffer, Rgba};
+    use image::{DynamicImage, GenericImageView, ImageBuffer, Rgba};
 
     #[test]
     fn parses_supported_filter_types_case_insensitively() {
@@ -80,6 +138,17 @@ mod tests {
     #[test]
     fn rejects_unsupported_filter_type() {
         assert_eq!(from_str("box"), Err("box"));
+    }
+
+    #[test]
+    fn parses_supported_fit_modes_case_insensitively() {
+        assert_eq!(fit_from_str("contain"), Ok(Fit::Contain));
+        assert_eq!(fit_from_str("COVER"), Ok(Fit::Cover));
+    }
+
+    #[test]
+    fn rejects_unsupported_fit_mode() {
+        assert_eq!(fit_from_str("stretch"), Err("stretch"));
     }
 
     #[test]
@@ -123,6 +192,33 @@ mod tests {
     fn calculates_height_from_explicit_width_and_aspect_ratio() {
         let img = DynamicImage::new_rgba8(4, 2);
 
-        assert_eq!(calc_size(&img, Some(6)), Ok((6, 3)));
+        assert_eq!(calc_size(&img, Some(6), None, Fit::Contain), Ok((6, 3)));
+    }
+
+    #[test]
+    fn fits_inside_width_and_height_bounds_in_contain_mode() {
+        let img = DynamicImage::new_rgba8(4, 2);
+
+        assert_eq!(calc_size(&img, Some(6), Some(1), Fit::Contain), Ok((4, 2)));
+    }
+
+    #[test]
+    fn cover_mode_sizes_to_both_bounds_and_crops_from_the_center() {
+        let img = DynamicImage::ImageRgba8(ImageBuffer::from_fn(2, 4, |_, y| {
+            Rgba([y as u8, 0, 0, 255])
+        }));
+        let resized =
+            resize_image(&img, Some(2), Some(1), Fit::Cover, FilterType::Nearest).unwrap();
+
+        assert_eq!(resized.dimensions(), (2, 2));
+        assert_eq!(resized.get_pixel(0, 0), Rgba([1, 0, 0, 255]));
+        assert_eq!(resized.get_pixel(0, 1), Rgba([2, 0, 0, 255]));
+    }
+
+    #[test]
+    fn cover_mode_without_height_keeps_width_only_sizing() {
+        let img = DynamicImage::new_rgba8(4, 2);
+
+        assert_eq!(calc_size(&img, Some(6), None, Fit::Cover), Ok((6, 3)));
     }
 }

@@ -28,6 +28,17 @@ struct Cli {
         help = "When supplied, limits the image width to the number of columns, else probes the terminal to determine the displayable width."
     )]
     width: Option<u32>,
+    #[arg(
+        long,
+        help = "When supplied, limits the image height to the number of terminal rows."
+    )]
+    height: Option<u32>,
+    #[arg(
+        long,
+        help = "How the image fits within the width and height limits (allowed values: contain, cover)",
+        default_value = "contain"
+    )]
+    fit: String,
 }
 
 fn supports_true_color(colorterm: Option<&str>, term: Option<&str>) -> bool {
@@ -90,14 +101,15 @@ fn main() -> std::process::ExitCode {
         }
     };
     let filter_type = image_preview::from_str(&args.filter_type).expect("Unsupported filter type");
-    let (width, height) = match image_preview::calc_size(&img, args.width) {
-        Ok(size) => size,
-        Err(error) => {
-            eprintln!("Error: {error}; use the --width parameter to specify the image width.");
-            return std::process::ExitCode::FAILURE;
-        }
-    };
-    let resized_img = img.resize(width, height, filter_type);
+    let fit = image_preview::fit_from_str(&args.fit).expect("Unsupported fit mode");
+    let resized_img =
+        match image_preview::resize_image(&img, args.width, args.height, fit, filter_type) {
+            Ok(img) => img,
+            Err(error) => {
+                eprintln!("Error: {error}; check the --width and --height parameters.");
+                return std::process::ExitCode::FAILURE;
+            }
+        };
 
     let colorterm = std::env::var("COLORTERM").ok();
     let term = std::env::var("TERM").ok();
@@ -149,6 +161,8 @@ mod tests {
         assert!(args.true_color);
         assert_eq!(args.filter_type, "triangle");
         assert_eq!(args.width, Some(80));
+        assert_eq!(args.height, None);
+        assert_eq!(args.fit, "contain");
     }
 
     #[test]
@@ -158,6 +172,24 @@ mod tests {
         assert!(!args.true_color);
         assert_eq!(args.filter_type, "lanczos3");
         assert_eq!(args.width, None);
+        assert_eq!(args.height, None);
+        assert_eq!(args.fit, "contain");
+    }
+
+    #[test]
+    fn parses_height_and_fit_options() {
+        let args = Cli::try_parse_from([
+            "image-preview",
+            "sample.png",
+            "--height",
+            "24",
+            "--fit",
+            "cover",
+        ])
+        .unwrap();
+
+        assert_eq!(args.height, Some(24));
+        assert_eq!(args.fit, "cover");
     }
 
     #[test]
