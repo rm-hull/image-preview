@@ -99,21 +99,21 @@ pub fn indexed(img: &image::DynamicImage, x: u32, y: u32) -> String {
     format!("\x1b[38;5;{};48;5;{}m▄", fg, bg)
 }
 
-pub fn from_str(input: &str) -> Result<FilterType, &str> {
-    match input.to_lowercase().as_str() {
-        "nearest" => Ok(FilterType::Nearest),
-        "triangle" => Ok(FilterType::Triangle),
-        "catmullrom" => Ok(FilterType::CatmullRom),
-        "gaussian" => Ok(FilterType::Gaussian),
-        "lanczos3" => Ok(FilterType::Lanczos3),
+pub fn parse_filter_type(input: &str) -> Result<FilterType, &str> {
+    match input {
+        value if value.eq_ignore_ascii_case("nearest") => Ok(FilterType::Nearest),
+        value if value.eq_ignore_ascii_case("triangle") => Ok(FilterType::Triangle),
+        value if value.eq_ignore_ascii_case("catmullrom") => Ok(FilterType::CatmullRom),
+        value if value.eq_ignore_ascii_case("gaussian") => Ok(FilterType::Gaussian),
+        value if value.eq_ignore_ascii_case("lanczos3") => Ok(FilterType::Lanczos3),
         _ => Err(input),
     }
 }
 
 pub fn fit_from_str(input: &str) -> Result<Fit, &str> {
-    match input.to_lowercase().as_str() {
-        "contain" => Ok(Fit::Contain),
-        "cover" => Ok(Fit::Cover),
+    match input {
+        value if value.eq_ignore_ascii_case("contain") => Ok(Fit::Contain),
+        value if value.eq_ignore_ascii_case("cover") => Ok(Fit::Cover),
         _ => Err(input),
     }
 }
@@ -121,23 +121,24 @@ pub fn fit_from_str(input: &str) -> Result<Fit, &str> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Fit, calc_size, fit_from_str, from_str, indexed, resize_image, rgb2short, true_color,
+        Fit, calc_size, fit_from_str, indexed, parse_filter_type, resize_image, rgb2short,
+        true_color,
     };
     use image::imageops::FilterType;
     use image::{DynamicImage, GenericImageView, ImageBuffer, Rgba};
 
     #[test]
     fn parses_supported_filter_types_case_insensitively() {
-        assert_eq!(from_str("nearest"), Ok(FilterType::Nearest));
-        assert_eq!(from_str("TRIANGLE"), Ok(FilterType::Triangle));
-        assert_eq!(from_str("catmullrom"), Ok(FilterType::CatmullRom));
-        assert_eq!(from_str("gaussian"), Ok(FilterType::Gaussian));
-        assert_eq!(from_str("lanczos3"), Ok(FilterType::Lanczos3));
+        assert_eq!(parse_filter_type("nearest"), Ok(FilterType::Nearest));
+        assert_eq!(parse_filter_type("TRIANGLE"), Ok(FilterType::Triangle));
+        assert_eq!(parse_filter_type("catmullrom"), Ok(FilterType::CatmullRom));
+        assert_eq!(parse_filter_type("gaussian"), Ok(FilterType::Gaussian));
+        assert_eq!(parse_filter_type("lanczos3"), Ok(FilterType::Lanczos3));
     }
 
     #[test]
     fn rejects_unsupported_filter_type() {
-        assert_eq!(from_str("box"), Err("box"));
+        assert_eq!(parse_filter_type("box"), Err("box"));
     }
 
     #[test]

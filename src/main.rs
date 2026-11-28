@@ -100,7 +100,8 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let filter_type = image_preview::from_str(&args.filter_type).expect("Unsupported filter type");
+    let filter_type =
+        image_preview::parse_filter_type(&args.filter_type).expect("Unsupported filter type");
     let fit = image_preview::fit_from_str(&args.fit).expect("Unsupported fit mode");
     let resized_img =
         match image_preview::resize_image(&img, args.width, args.height, fit, filter_type) {
