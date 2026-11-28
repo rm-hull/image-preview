@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/build.yml':
         - 'actions/checkout@v7.0.1'
         - 'dtolnay/rust-toolchain@stable'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/dist.yml':
         - 'actions/checkout@v6.1.0'
         - 'actions/download-artifact@v8.0.2'
@@ -39,3 +40,8 @@ dependencies:
         commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
         owner_id: 1940490
         repo_id: 260749683
+    'swatinem/rust-cache@v2.9.3':
+        ref: 'v2.9.3'
+        commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
+        owner_id: 580492
+        repo_id: 298565987

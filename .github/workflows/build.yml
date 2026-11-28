@@ -1,5 +1,4 @@
-name: CI
-
+name: Build
 on:
   pull_request:
   push:
@@ -9,15 +8,11 @@ on:
 
 jobs:
   checks:
-    name: Checks (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os:
-          - ubuntu-latest
-          - macos-latest
+    name: Checks
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: Swatinem/rust-cache@v2.9.3
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt

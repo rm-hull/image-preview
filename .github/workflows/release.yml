@@ -1,5 +1,4 @@
-name: Prepare release
-
+name: Release
 on:
   workflow_dispatch:
 
