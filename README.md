@@ -1,10 +1,30 @@
 # Image Preview
 
-A first foray into **rust-lang**. Once built, this program takes in an image file, and
+This program takes in an image file, and
 using ANSI escape sequences, outputs a low-fidelity preview of the image in the terminal.
 Inspired in part by the **asciiblock** emulator [here](https://github.com/rm-hull/luma.emulator).
 
-![screenshot](https://raw.githubusercontent.com/rm-hull/image-preview/master/screenshot.png)
+![screenshot](./docs/screenshot.webp)
+
+## Install
+
+Install the latest release with [Homebrew](https://brew.sh/):
+
+```console
+brew install rm-hull/tap/image-preview
+```
+
+## Build from source
+
+Install the [Rust toolchain](https://www.rust-lang.org/tools/install), then clone the repository and build the release binary:
+
+```console
+git clone https://github.com/rm-hull/image-preview.git
+cd image-preview
+cargo build --release
+```
+
+The binary is available at `target/release/image-preview`.
 
 ```console
 $ target/release/image-preview -h
