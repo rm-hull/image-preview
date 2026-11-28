@@ -1,6 +1,6 @@
 [package]
 name = "image-preview"
-version = "0.1.1"
+version = "0.1.2"
 authors = ["Richard Hull <rm_hull@yahoo.co.uk>"]
 description = "Render low-fidelity image previews in the terminal using ANSI colors."
 license = "MIT"
