@@ -157,16 +157,15 @@ fn main() -> std::process::ExitCode {
 
     let colorterm = std::env::var("COLORTERM").ok();
     let term = std::env::var("TERM").ok();
-    let pixel_renderer =
+    let pixel_renderer: fn(&DynamicImage, u32, u32, &mut Vec<u8>) -> io::Result<()> =
         match use_true_color(args.true_color, colorterm.as_deref(), term.as_deref()) {
-            true => image_preview::true_color,
-            false => image_preview::indexed,
+            true => image_preview::true_color::<Vec<u8>>,
+            false => image_preview::indexed::<Vec<u8>>,
         };
     let mut buf = Vec::new();
     for y in (0..resized_img.height() - 1).step_by(2) {
         for x in 0..resized_img.width() {
-            buf.write_all(pixel_renderer(&resized_img, x, y).as_bytes())
-                .unwrap();
+            pixel_renderer(&resized_img, x, y, &mut buf).unwrap();
         }
         buf.write_all(b"\x1b[m\n").unwrap();
     }

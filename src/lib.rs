@@ -1,6 +1,7 @@
 use cached::proc_macro::cached;
 use image::GenericImageView;
 use image::imageops::FilterType;
+use std::io::{self, Write};
 use terminal_size::{Width, terminal_size};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,19 +77,33 @@ pub fn resize_image(
     }
 }
 
-pub fn true_color(img: &image::DynamicImage, x: u32, y: u32) -> String {
+pub fn true_color<W: Write>(
+    img: &image::DynamicImage,
+    x: u32,
+    y: u32,
+    output: &mut W,
+) -> io::Result<()> {
     let image::Rgba([r1, g1, b1, _]) = img.get_pixel(x, y);
     let image::Rgba([r2, g2, b2, _]) = img.get_pixel(x, y + 1);
-    format!("\x1b[48;2;{};{};{};38;2;{};{};{}m▄", r1, g1, b1, r2, g2, b2)
+    write!(
+        output,
+        "\x1b[48;2;{};{};{};38;2;{};{};{}m▄",
+        r1, g1, b1, r2, g2, b2
+    )
 }
 
-pub fn indexed(img: &image::DynamicImage, x: u32, y: u32) -> String {
+pub fn indexed<W: Write>(
+    img: &image::DynamicImage,
+    x: u32,
+    y: u32,
+    output: &mut W,
+) -> io::Result<()> {
     let image::Rgba([r1, g1, b1, _]) = img.get_pixel(x, y);
     let image::Rgba([r2, g2, b2, _]) = img.get_pixel(x, y + 1);
 
     let bg = rgb2short(r1, g1, b1);
     let fg = rgb2short(r2, g2, b2);
-    format!("\x1b[38;5;{};48;5;{}m▄", fg, bg)
+    write!(output, "\x1b[38;5;{};48;5;{}m▄", fg, bg)
 }
 
 pub fn parse_filter_type(input: &str) -> Result<FilterType, &str> {
@@ -165,7 +180,13 @@ mod tests {
             }
         }));
 
-        assert_eq!(true_color(&img, 0, 0), "\x1b[48;2;1;2;3;38;2;4;5;6m▄");
+        let mut output = Vec::new();
+        true_color(&img, 0, 0, &mut output).unwrap();
+
+        assert_eq!(
+            output.as_slice(),
+            b"\x1b[48;2;1;2;3;38;2;4;5;6m\xe2\x96\x84"
+        );
     }
 
     #[test]
@@ -178,7 +199,10 @@ mod tests {
             }
         }));
 
-        assert_eq!(indexed(&img, 0, 0), "\x1b[38;5;21;48;5;196m▄");
+        let mut output = Vec::new();
+        indexed(&img, 0, 0, &mut output).unwrap();
+
+        assert_eq!(output.as_slice(), b"\x1b[38;5;21;48;5;196m\xe2\x96\x84");
     }
 
     #[test]
