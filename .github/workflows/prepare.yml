@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  tag:
     runs-on: ubuntu-latest
     steps:
       - name: Require main branch
@@ -35,6 +35,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - uses: Swatinem/rust-cache@v2.9.3
       - uses: dtolnay/rust-toolchain@stable
       - name: Install release tools
         run: |
