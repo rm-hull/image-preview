@@ -1,6 +1,6 @@
 use clap::Parser;
-use image::ImageReader;
-use std::io::{self, Write};
+use image::{DynamicImage, ImageReader};
+use std::io::{self, Cursor, Read, Write};
 
 extern crate image_preview;
 
@@ -8,7 +8,7 @@ extern crate image_preview;
 #[command(version)]
 struct Cli {
     #[arg(
-        help = "Input image file (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)"
+        help = "Input image file, or - to read from standard input (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)"
     )]
     filename: String,
     #[arg(
@@ -54,12 +54,41 @@ fn use_true_color(force: bool, colorterm: Option<&str>, term: Option<&str>) -> b
     force || supports_true_color(colorterm, term)
 }
 
+fn load_image<R: Read>(filename: &str, mut stdin: R) -> Result<DynamicImage, String> {
+    if filename == "-" {
+        let mut data = Vec::new();
+        stdin
+            .read_to_end(&mut data)
+            .map_err(|error| format!("Failed to read image data from standard input: {error}"))?;
+        if data.is_empty() {
+            return Err("No image data received on standard input".to_owned());
+        }
+
+        ImageReader::new(Cursor::new(data))
+            .with_guessed_format()
+            .map_err(|error| {
+                format!("Unable to determine image format from standard input: {error}")
+            })?
+            .decode()
+            .map_err(|error| format!("Cannot decode image data from standard input: {error}"))
+    } else {
+        ImageReader::open(filename)
+            .map_err(|error| format!("Cannot open image file '{filename}': {error}"))?
+            .decode()
+            .map_err(|error| format!("Cannot decode image file '{filename}': {error}"))
+    }
+}
+
 fn main() -> std::process::ExitCode {
     let args = Cli::parse();
-    let img = ImageReader::open(args.filename)
-        .expect("File does not exist")
-        .decode()
-        .expect("Cannot decode image");
+    let stdin = io::stdin();
+    let img = match load_image(&args.filename, stdin.lock()) {
+        Ok(img) => img,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
     let filter_type = image_preview::from_str(&args.filter_type).expect("Unsupported filter type");
     let (width, height) = match image_preview::calc_size(&img, args.width) {
         Ok(size) => size,
@@ -93,6 +122,15 @@ fn main() -> std::process::ExitCode {
 mod tests {
     use super::Cli;
     use clap::Parser;
+    use image::{DynamicImage, GenericImageView, ImageFormat};
+    use std::io::Cursor;
+
+    fn png_data() -> Vec<u8> {
+        let image = DynamicImage::new_rgba8(2, 2);
+        let mut data = Cursor::new(Vec::new());
+        image.write_to(&mut data, ImageFormat::Png).unwrap();
+        data.into_inner()
+    }
 
     #[test]
     fn parses_explicit_cli_options() {
@@ -120,6 +158,34 @@ mod tests {
         assert!(!args.true_color);
         assert_eq!(args.filter_type, "lanczos3");
         assert_eq!(args.width, None);
+    }
+
+    #[test]
+    fn accepts_standard_input_as_the_filename() {
+        let args = Cli::try_parse_from(["image-preview", "-"]).unwrap();
+
+        assert_eq!(args.filename, "-");
+    }
+
+    #[test]
+    fn decodes_image_data_from_standard_input() {
+        let image = super::load_image("-", Cursor::new(png_data())).unwrap();
+
+        assert_eq!(image.dimensions(), (2, 2));
+    }
+
+    #[test]
+    fn reports_empty_standard_input() {
+        let error = super::load_image("-", Cursor::new(Vec::new())).unwrap_err();
+
+        assert_eq!(error, "No image data received on standard input");
+    }
+
+    #[test]
+    fn reports_invalid_image_data_from_standard_input() {
+        let error = super::load_image("-", Cursor::new(b"not an image")).unwrap_err();
+
+        assert!(error.starts_with("Cannot decode image data from standard input:"));
     }
 
     #[test]

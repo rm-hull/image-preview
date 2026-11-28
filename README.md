@@ -33,7 +33,7 @@ $ target/release/image-preview --help
 Usage: image-preview [OPTIONS] <FILENAME>
 
 Arguments:
-  <FILENAME>  Input image file (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)
+  <FILENAME>  Input image file, or - to read from standard input (supported formats: PNG, JPEG, GIF, WebP, PNM, TIFF, TGA, DDS, BMP, ICO, HDR, OpenEXR, Farbfeld, AVIF, QOI)
 
 Options:
       --true-color                 When supplied, forces true-colour rendering. Otherwise, true colour is selected when COLORTERM or TERM indicates support; indexed colour is used when support is not indicated. Detection is best-effort and may be inaccurate with some terminals or multiplexers.
@@ -45,5 +45,7 @@ Options:
 $ target/release/image-preview --version
 image-preview 0.1.1
 ```
+
+Pass `-` as the filename to read image data from standard input, for example `image-preview - < image.png` or `cat image.png | image-preview -`. Empty or invalid input is reported as an error.
 
 By default, the CLI enables true-colour rendering when `COLORTERM` is set to `truecolor` or `24bit`, or when `TERM` matches a recognized true-colour terminal identifier (including `*-direct` and `*-truecolor`). If neither indicates support, it uses the nearest colour from the 255 indexed colours of the standard ANSI palette. This environment-based heuristic is best-effort: terminal and multiplexer configuration can make it inaccurate. Pass `--true-color` to force true-colour rendering.
