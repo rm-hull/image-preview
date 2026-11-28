@@ -61,3 +61,68 @@ pub fn from_str(input: &str) -> Result<FilterType, &str> {
         _ => Err(input),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{calc_size, from_str, indexed, rgb2short, true_color};
+    use image::imageops::FilterType;
+    use image::{DynamicImage, ImageBuffer, Rgba};
+
+    #[test]
+    fn parses_supported_filter_types_case_insensitively() {
+        assert_eq!(from_str("nearest"), Ok(FilterType::Nearest));
+        assert_eq!(from_str("TRIANGLE"), Ok(FilterType::Triangle));
+        assert_eq!(from_str("catmullrom"), Ok(FilterType::CatmullRom));
+        assert_eq!(from_str("gaussian"), Ok(FilterType::Gaussian));
+        assert_eq!(from_str("lanczos3"), Ok(FilterType::Lanczos3));
+    }
+
+    #[test]
+    fn rejects_unsupported_filter_type() {
+        assert_eq!(from_str("box"), Err("box"));
+    }
+
+    #[test]
+    fn maps_rgb_values_to_ansi_color_cube_indices() {
+        assert_eq!(rgb2short(0, 0, 0), 16);
+        assert_eq!(rgb2short(255, 0, 0), 196);
+        assert_eq!(rgb2short(0, 255, 0), 46);
+        assert_eq!(rgb2short(0, 0, 255), 21);
+        assert_eq!(rgb2short(255, 255, 255), 231);
+        assert_eq!(rgb2short(47, 47, 47), 16);
+        assert_eq!(rgb2short(48, 48, 48), 59);
+    }
+
+    #[test]
+    fn renders_pixels_as_true_color_ansi() {
+        let img = DynamicImage::ImageRgba8(ImageBuffer::from_fn(1, 2, |_, y| {
+            if y == 0 {
+                Rgba([1, 2, 3, 255])
+            } else {
+                Rgba([4, 5, 6, 255])
+            }
+        }));
+
+        assert_eq!(true_color(&img, 0, 0), "\x1b[48;2;1;2;3;38;2;4;5;6m▄");
+    }
+
+    #[test]
+    fn renders_pixels_as_indexed_ansi() {
+        let img = DynamicImage::ImageRgba8(ImageBuffer::from_fn(1, 2, |_, y| {
+            if y == 0 {
+                Rgba([255, 0, 0, 255])
+            } else {
+                Rgba([0, 0, 255, 255])
+            }
+        }));
+
+        assert_eq!(indexed(&img, 0, 0), "\x1b[38;5;21;48;5;196m▄");
+    }
+
+    #[test]
+    fn calculates_height_from_explicit_width_and_aspect_ratio() {
+        let img = DynamicImage::new_rgba8(4, 2);
+
+        assert_eq!(calc_size(&img, Some(6)), Ok((6, 3)));
+    }
+}
