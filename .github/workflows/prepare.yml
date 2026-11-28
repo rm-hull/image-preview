@@ -1,0 +1,73 @@
+name: Prepare Release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require main branch
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo "Releases must be prepared from main (selected ref: $GITHUB_REF)." >&2
+          exit 1
+      - name: Require repository write token
+        run: |
+          if [[ -z "$RELEASE_TOKEN" ]]; then
+            echo "Set the RELEASE_TOKEN repository secret to a token with contents:write access." >&2
+            exit 1
+          fi
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          token: ${{ secrets.RELEASE_TOKEN }}
+          fetch-depth: 0
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install release tools
+        run: |
+          cargo install cargo-release --locked --version 1.1.7
+          cargo install convco --locked --version 0.7.2
+      - name: Calculate version and create tag
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          latest_tag="$(git tag --list 'v[0-9]*' --sort=-version:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ { print; exit }')"
+          if [[ -z "$latest_tag" ]]; then
+            echo "No stable version tag found; releasing the current Cargo.toml version."
+            cargo release --execute --no-publish --no-confirm --allow-branch main
+            exit 0
+          fi
+
+          if ! git merge-base --is-ancestor "$latest_tag" HEAD; then
+            echo "Latest version tag $latest_tag is not an ancestor of main." >&2
+            exit 1
+          fi
+
+          if [[ -z "$(git log -1 --format=%H "$latest_tag..HEAD")" ]]; then
+            echo "No commits since $latest_tag; nothing to release."
+            exit 0
+          fi
+
+          current_version="$(convco version --ignore-prereleases)"
+          next_version="$(convco version --bump --ignore-prereleases)"
+          if [[ "$next_version" == "$current_version" ]]; then
+            echo "No release-worthy Conventional Commits since $latest_tag; nothing to release."
+            exit 0
+          fi
+
+          echo "Releasing $current_version -> $next_version based on commits since $latest_tag."
+          cargo release "$next_version" --execute --no-publish --no-confirm --allow-branch main
