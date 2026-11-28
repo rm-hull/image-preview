@@ -37,10 +37,10 @@ Arguments:
 
 Options:
       --true-color                 When supplied, forces true-colour rendering. Otherwise, true colour is selected when COLORTERM or TERM indicates support; indexed colour is used when support is not indicated. Detection is best-effort and may be inaccurate with some terminals or multiplexers.
-      --filter-type <FILTER_TYPE>  Resize filter used when scaling for the terminal (allowed values: nearest, triangle, catmullrom, gaussian, lanczos3) [default: lanczos3]
+      --filter-type <FILTER_TYPE>  Resize filter used when scaling for the terminal [default: lanczos3] [possible values: nearest, triangle, catmullrom, gaussian, lanczos3]
   -w, --width <WIDTH>              When supplied, limits the image width to the number of columns, else probes the terminal to determine the displayable width.
       --height <HEIGHT>            When supplied, limits the image height to the number of terminal rows.
-      --fit <FIT>                  How the image fits within the width and height limits (allowed values: contain, cover) [default: contain]
+      --fit <FIT>                  How the image fits within the width and height limits [default: contain] [possible values: contain, cover]
   -h, --help                       Print help
   -V, --version                    Print version
 

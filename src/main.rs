@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use image::{DynamicImage, ImageReader};
 use std::io::{self, Cursor, Read, Write};
 
@@ -18,10 +18,12 @@ struct Cli {
     true_color: bool,
     #[arg(
         long,
-        help = "Resize filter used when scaling for the terminal (allowed values: nearest, triangle, catmullrom, gaussian, lanczos3)",
+        value_enum,
+        ignore_case = true,
+        help = "Resize filter used when scaling for the terminal",
         default_value = "lanczos3"
     )]
-    filter_type: String,
+    filter_type: FilterTypeArg,
     #[arg(
         long,
         short,
@@ -35,10 +37,49 @@ struct Cli {
     height: Option<u32>,
     #[arg(
         long,
-        help = "How the image fits within the width and height limits (allowed values: contain, cover)",
+        value_enum,
+        ignore_case = true,
+        help = "How the image fits within the width and height limits",
         default_value = "contain"
     )]
-    fit: String,
+    fit: FitArg,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum FilterTypeArg {
+    Nearest,
+    Triangle,
+    #[value(name = "catmullrom")]
+    CatmullRom,
+    Gaussian,
+    Lanczos3,
+}
+
+impl From<FilterTypeArg> for image::imageops::FilterType {
+    fn from(value: FilterTypeArg) -> Self {
+        match value {
+            FilterTypeArg::Nearest => Self::Nearest,
+            FilterTypeArg::Triangle => Self::Triangle,
+            FilterTypeArg::CatmullRom => Self::CatmullRom,
+            FilterTypeArg::Gaussian => Self::Gaussian,
+            FilterTypeArg::Lanczos3 => Self::Lanczos3,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum FitArg {
+    Contain,
+    Cover,
+}
+
+impl From<FitArg> for image_preview::Fit {
+    fn from(value: FitArg) -> Self {
+        match value {
+            FitArg::Contain => Self::Contain,
+            FitArg::Cover => Self::Cover,
+        }
+    }
 }
 
 fn supports_true_color(colorterm: Option<&str>, term: Option<&str>) -> bool {
@@ -100,17 +141,19 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    let filter_type =
-        image_preview::parse_filter_type(&args.filter_type).expect("Unsupported filter type");
-    let fit = image_preview::fit_from_str(&args.fit).expect("Unsupported fit mode");
-    let resized_img =
-        match image_preview::resize_image(&img, args.width, args.height, fit, filter_type) {
-            Ok(img) => img,
-            Err(error) => {
-                eprintln!("Error: {error}; check the --width and --height parameters.");
-                return std::process::ExitCode::FAILURE;
-            }
-        };
+    let resized_img = match image_preview::resize_image(
+        &img,
+        args.width,
+        args.height,
+        args.fit.into(),
+        args.filter_type.into(),
+    ) {
+        Ok(img) => img,
+        Err(error) => {
+            eprintln!("Error: {error}; check the --width and --height parameters.");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
 
     let colorterm = std::env::var("COLORTERM").ok();
     let term = std::env::var("TERM").ok();
@@ -133,7 +176,7 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use super::Cli;
+    use super::{Cli, FilterTypeArg, FitArg};
     use clap::Parser;
     use image::{DynamicImage, GenericImageView, ImageFormat};
     use std::io::Cursor;
@@ -160,10 +203,10 @@ mod tests {
 
         assert_eq!(args.filename, "sample.png");
         assert!(args.true_color);
-        assert_eq!(args.filter_type, "triangle");
+        assert!(matches!(args.filter_type, FilterTypeArg::Triangle));
         assert_eq!(args.width, Some(80));
         assert_eq!(args.height, None);
-        assert_eq!(args.fit, "contain");
+        assert!(matches!(args.fit, FitArg::Contain));
     }
 
     #[test]
@@ -171,10 +214,10 @@ mod tests {
         let args = Cli::try_parse_from(["image-preview", "sample.png"]).unwrap();
 
         assert!(!args.true_color);
-        assert_eq!(args.filter_type, "lanczos3");
+        assert!(matches!(args.filter_type, FilterTypeArg::Lanczos3));
         assert_eq!(args.width, None);
         assert_eq!(args.height, None);
-        assert_eq!(args.fit, "contain");
+        assert!(matches!(args.fit, FitArg::Contain));
     }
 
     #[test]
@@ -190,7 +233,31 @@ mod tests {
         .unwrap();
 
         assert_eq!(args.height, Some(24));
-        assert_eq!(args.fit, "cover");
+        assert!(matches!(args.fit, FitArg::Cover));
+    }
+
+    #[test]
+    fn parses_filter_and_fit_values_case_insensitively() {
+        let args = Cli::try_parse_from([
+            "image-preview",
+            "sample.png",
+            "--filter-type",
+            "CATMULLROM",
+            "--fit",
+            "COVER",
+        ])
+        .unwrap();
+
+        assert!(matches!(args.filter_type, FilterTypeArg::CatmullRom));
+        assert!(matches!(args.fit, FitArg::Cover));
+    }
+
+    #[test]
+    fn rejects_unsupported_filter_and_fit_values() {
+        assert!(
+            Cli::try_parse_from(["image-preview", "sample.png", "--filter-type", "box"]).is_err()
+        );
+        assert!(Cli::try_parse_from(["image-preview", "sample.png", "--fit", "stretch"]).is_err());
     }
 
     #[test]
