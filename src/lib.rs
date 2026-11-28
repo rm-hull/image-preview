@@ -9,9 +9,9 @@ use terminal_size::{terminal_size, Width};
 #[cached]
 fn snaps() -> Vec<u8> {
     // Default color levels for the color cube
-    vec![0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff]
+    [0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff]
         .windows(2)
-        .map(|pair| (((pair[0] as u16 + pair[1] as u16) / 2) as u8))
+        .map(|pair| ((pair[0] as u16 + pair[1] as u16) / 2) as u8)
         .collect()
 }
 
@@ -34,7 +34,7 @@ pub fn calc_size(img: &image::DynamicImage, width: Option<u32>) -> Result<(u32, 
         (None, Some((Width(w), _))) => Ok(w as u32),
         _ => Err("Unable to determine terminal size"),
     }
-    .map(|w| (w as u32, (w as f64 * ratio) as u32))
+    .map(|w| (w, (w as f64 * ratio) as u32))
 }
 
 pub fn true_color(img: &image::DynamicImage, x: u32, y: u32) -> String {
