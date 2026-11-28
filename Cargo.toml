@@ -2,7 +2,11 @@
 name = "image-preview"
 version = "0.1.0"
 authors = ["Richard Hull <rm_hull@yahoo.co.uk>"]
-edition = "2018"
+description = "Render low-fidelity image previews in the terminal using ANSI colors."
+license = "MIT"
+repository = "https://github.com/rm-hull/image-preview.git"
+homepage = "https://github.com/rm-hull/image-preview"
+edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -11,3 +15,8 @@ cached = "*"
 structopt = "*"
 image = "*"
 terminal_size = "*"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
