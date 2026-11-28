@@ -9,23 +9,15 @@ pub enum Fit {
     Cover,
 }
 
-// From a comment by @TerrorBite on https://gist.github.com/MicahElliott/719710
-// Generate a list of midpoints of the colorcube
-#[cached]
-fn snaps() -> Vec<u8> {
-    // Default color levels for the color cube
-    [0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff]
-        .windows(2)
-        .map(|pair| ((pair[0] as u16 + pair[1] as u16) / 2) as u8)
-        .collect()
-}
+// Midpoints of the default color cube levels, from a comment by @TerrorBite on
+// https://gist.github.com/MicahElliott/719710
+const SNAPS: [u8; 5] = [0x2f, 0x73, 0x9b, 0xc3, 0xeb];
 
 #[cached(max_size = 500)]
 pub fn rgb2short(r: u8, g: u8, b: u8) -> usize {
-    let snaps = snaps();
-    let r1 = snaps.iter().filter(|&&s| s < r).count();
-    let g1 = snaps.iter().filter(|&&s| s < g).count();
-    let b1 = snaps.iter().filter(|&&s| s < b).count();
+    let r1 = SNAPS.iter().filter(|&&s| s < r).count();
+    let g1 = SNAPS.iter().filter(|&&s| s < g).count();
+    let b1 = SNAPS.iter().filter(|&&s| s < b).count();
 
     (r1 * 36) + (g1 * 6) + b1 + 16
 }
