@@ -21,7 +21,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt, llvm-tools-preview
-      - uses: taiki-e/install-action@v2.90.13
+      - uses: taiki-e/install-action@v2.90.15
         with:
           tool: cargo-nextest,cargo-llvm-cov
       - name: Build
